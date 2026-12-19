@@ -13,8 +13,8 @@ const stage = new Stage(snd), { S, ptr } = stage;
 let gl = true;
 
 // ═════════ Тексты ═════════
-const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const DOW = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+const MON = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const DOW = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота'];
 const [, Y, Mo, Da, HH, MM] = CFG.date.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);
 const day = String(+Da), month = MON[Mo - 1], time = `${HH}:${MM}`, dow = DOW[new Date(Date.UTC(+Y, Mo - 1, +Da)).getUTCDay()];
 const start = new Date(CFG.date), end = new Date(+start + CFG.hours * 36e5);
@@ -23,23 +23,23 @@ const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 &
 const put = (id, text) => { if (text) $(id).textContent = text; else $(id).hidden = true; };
 const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
 
-put('heroTop', guest ? `${guest}, приглашаю тебя на праздник` : 'Приглашаю тебя на праздник');
+put('heroTop', guest ? `Іменне запрошення: ${guest}` : 'Запрошую тебе на свято');
 put('heroWhen', `${day} ${month}\n${time}`);
 $('dayArt').dataset.day = day; $('who').textContent = CFG.name;
 put('month', month);
-put('weekday', `${dow[0].toUpperCase() + dow.slice(1)}, начинаем в ${time}`);
-put('placeName', place.name || 'Место скажу позже'); put('placeAddr', place.address); put('placeHint', place.hint);
-if (place.map || place.address) $('map').href = place.map || `https://yandex.ru/maps/?text=${encodeURIComponent(place.address)}`; else $('map').hidden = true;
+put('weekday', `${dow[0].toUpperCase() + dow.slice(1)}, починаємо о ${time}`);
+put('placeName', place.name || 'Місце скажу пізніше'); put('placeAddr', place.address); put('placeHint', place.hint);
+if (place.map || place.address) $('map').href = place.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address)}`; else $('map').hidden = true;
 for (const p of CFG.program) { const li = document.createElement('li'); if (p.time) li.append(el('time', p.time)); else li.className = 'solo'; li.append(el('strong', p.title)); if (p.note) li.append(el('span', p.note)); $('program').append(li); }
 for (const n of CFG.notes) { const d = document.createElement('div'); d.append(el('h3', n.title), el('p', n.text)); $('notes').append(d); }
-if (!CFG.program.length) document.querySelector('#plan h2').textContent = 'Что важно знать';
-put('tGuest', guest || 'Дорогой гость'); put('tDate', `${day} ${month}\n${dow}, ${time}`); put('tPlace', where.join('\n'));
+if (!CFG.program.length) document.querySelector('#plan h2').textContent = 'Що важливо знати';
+put('tGuest', guest || 'Для тебе'); put('tDate', `${day} ${month}\n${dow}, ${time}`); put('tPlace', where.join('\n'));
 
 function countdown() {
   const s = Math.floor((start - Date.now()) / 1000);
-  if (s <= 0) { $('count').hidden = true; $('weekday').textContent = Date.now() < end ? 'Праздник уже идёт, приезжай скорее' : 'Праздник уже прошёл. Спасибо всем, кто был'; return; }
+  if (s <= 0) { $('count').hidden = true; $('weekday').textContent = Date.now() < end ? 'Свято вже триває, приїжджай скоріше' : 'Свято вже минуло. Дякую всім, хто був'; return; }
   const v = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60];
-  const L = [['день', 'дня', 'дней'], ['час', 'часа', 'часов'], ['минута', 'минуты', 'минут'], ['секунда', 'секунды', 'секунд']];
+  const L = [['день', 'дні', 'днів'], ['година', 'години', 'годин'], ['хвилина', 'хвилини', 'хвилин'], ['секунда', 'секунди', 'секунд']];
   ['cd', 'ch', 'cm', 'cs'].forEach((id, i) => { $(id).textContent = v[i]; $(id + 'l').textContent = plural(v[i], ...L[i]); });
 }
 countdown(); setInterval(countdown, 1000);
@@ -63,8 +63,8 @@ async function say(text) { // фраза проявляется из дыма п
 
 function gate() {
   act('gate'); theme(COL[5]);
-  say(guest ? `${guest}, тут темно. Зажги свечи` : 'Тут темно. Зажги свечи');
-  $('light').hidden = false; $('blowbox').hidden = true; $('hint').textContent = 'Со звуком намного лучше';
+  say('Тут темно. Запали свічки');
+  $('light').hidden = false; $('blowbox').hidden = true; $('hint').textContent = `${guest ? `Іменне запрошення: ${guest}. ` : ''}Зі звуком набагато краще`;
 }
 
 async function light() {
@@ -76,7 +76,7 @@ async function light() {
   for (const [i, c] of stage.cake.candles.entries()) { if (!still()) return; c.hp = 1; c.lit = true; c.target = 1; snd.ignite(i); await wait(.24); }
   if (!still()) return;
   snd.box(); await wait(.7); if (!still()) return;
-  act('lit'); say('Загадай желание и задуй');
+  act('lit'); say('Загадай бажання й задуй');
   $('blowbox').hidden = false; $('mic').hidden = !navigator.mediaDevices?.getUserMedia;
 }
 
@@ -87,8 +87,8 @@ async function wish() {
   act('wish'); S.hold = false; micOff(); $('blowbox').hidden = true; $('hint').textContent = ''; snd.stopBox(); snd.breath(0);
   const still = () => S.act === 'wish';
   await wait(.9); if (!still()) return;
-  say('Вообще-то желания вслух не говорят'); await wait(3.4); if (!still()) return;
-  say('Но моё сбудется только с тобой'); await wait(2.5); if (!still()) return;
+  say('Взагалі-то бажання вголос не кажуть'); await wait(3.4); if (!still()) return;
+  say('Але моє здійсниться тільки з тобою'); await wait(2.5); if (!still()) return;
   snd.riser(1.97);
   const t0 = performance.now();
   (function rise() { // всё начинает дрожать
@@ -132,8 +132,8 @@ $('mic').onclick = async () => {
   try {
     stopMic = await listenBlow((v) => { S.mic = v; });
     if (S.act !== 'lit') { micOff(); return; }
-    $('mic').hidden = true; $('hint').textContent = 'Слушаю. Дуй прямо в микрофон';
-  } catch { $('mic').hidden = true; $('hint').textContent = 'Микрофон недоступен. Зажми кнопку, это тоже работает'; }
+    $('mic').hidden = true; $('hint').textContent = 'Слухаю. Дми просто в мікрофон';
+  } catch { $('mic').hidden = true; $('hint').textContent = 'Мікрофон недоступний. Затисни кнопку, це теж працює'; }
 };
 $('sound').onclick = () => {
   const on = $('sound').getAttribute('aria-pressed') !== 'true';
@@ -165,7 +165,7 @@ addEventListener('click', (e) => {
   snd.pop(); navigator.vibrate?.(25); stage.conf.burst(x, y, .6, { n: 160, power: 9, dy: .3 });
   if (o.userData.letter) { o.userData.word.pop(o.userData.letter); setTimeout(() => snd.squeak(), 1150); return; }
   o.userData.latex.dead = rand(1, 2.5); pops++;
-  $('pops').textContent = `${plural(pops, 'Лопнул', 'Лопнуло', 'Лопнуло')} ${pops} ${plural(pops, 'шарик', 'шарика', 'шариков')}`;
+  $('pops').textContent = `${plural(pops, 'Лопнула', 'Лопнуло', 'Лопнуло')} ${pops} ${plural(pops, 'кулька', 'кульки', 'кульок')}`;
 });
 
 // ═════════ Билет ═════════
@@ -200,7 +200,7 @@ function tear() {
     { transform: 'translate(70px,-40px) rotate(28deg)', offset: .25, easing: 'cubic-bezier(.5,0,.9,.6)' },
     { transform: `translate(130px,${innerHeight}px) rotate(160deg)` },
   ], { duration: reduced ? 10 : 1300, fill: 'forwards' }).onfinish = () => { stub.style.visibility = 'hidden'; };
-  stub.disabled = true; $('rsvpTitle').textContent = 'Ура! Теперь скажи об этом мне'; $('after').hidden = false; $('no').hidden = true;
+  stub.disabled = true; $('rsvpTitle').textContent = 'Ура! Тепер скажи про це мені'; $('after').hidden = false; $('no').hidden = true;
   setTimeout(() => {
     snd.tada(); if (!gl) return;
     const r = tk.getBoundingClientRect();
@@ -208,8 +208,8 @@ function tear() {
   }, 180);
 }
 
-const hi = `Привет! ${guest ? `Это ${guest}. ` : ''}`;
-const yes = `${hi}Я приду на твой день рождения ${day} ${month}!`, no = `${hi}Спасибо за приглашение на ${day} ${month}, но прийти не получится.`;
+const hi = `Привіт! ${guest ? `Це ${guest}. ` : ''}`;
+const yes = `${hi}Я прийду на твій день народження ${day} ${month}!`, no = `${hi}Дякую за запрошення на ${day} ${month}, але прийти не зможу.`;
 const link = (t) => {
   const { telegram: tg, whatsapp: wa } = CFG.contact, q = encodeURIComponent(t);
   return tg ? `https://t.me/${tg.replace('@', '')}?text=${q}` : wa ? `https://wa.me/${wa.replace(/\D/g, '')}?text=${q}` : '';
@@ -218,17 +218,17 @@ async function send(t) {
   const u = link(t); if (u) { open(u, '_blank', 'noopener'); return; }
   try {
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text: t }); return; }
-    await navigator.clipboard.writeText(t); $('status').textContent = 'Текст ответа скопирован. Вставь его в сообщение мне';
-  } catch (e) { if (e.name !== 'AbortError') $('status').textContent = `Напиши мне: «${t}»`; }
+    await navigator.clipboard.writeText(t); $('status').textContent = 'Текст відповіді скопійовано. Встав його в повідомлення мені';
+  } catch (e) { if (e.name !== 'AbortError') $('status').textContent = `Напиши мені: «${t}»`; }
 }
 $('answer').onclick = () => send(yes);
 $('no').onclick = () => send(no);
 $('cal').onclick = () => {
   const f = (d) => d.toISOString().replace(/[-:]|\.\d+/g, ''), q = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday-party//RU', 'BEGIN:VEVENT', `UID:${f(start)}@birthday-party`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
-    `SUMMARY:${q(`День рождения: ${CFG.name}`)}`, `LOCATION:${q(where.join(', '))}`, 'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', 'DESCRIPTION:Скоро праздник', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//birthday-party//UK', 'BEGIN:VEVENT', `UID:${f(start)}@birthday-party`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
+    `SUMMARY:${q(`День народження: ${CFG.name}`)}`, `LOCATION:${q(where.join(', '))}`, 'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', 'DESCRIPTION:Скоро свято', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'birthday.ics'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('status').textContent = 'Файл для календаря скачан, открой его';
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('status').textContent = 'Файл для календаря завантажено, відкрий його';
 };
 
 // ═════════ Старт ═════════

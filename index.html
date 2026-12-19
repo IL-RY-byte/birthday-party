@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="ru">
+<html lang="uk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Приглашение на день рождения</title>
-<meta name="description" content="Открой, зажги свечи и задуй их.">
+<title>Запрошення на день народження</title>
+<meta name="description" content="Відкрий, запали свічки та задуй їх.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0405">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Тебя зовут на день рождения">
-<meta property="og:description" content="Открой, зажги свечи и задуй их.">
+<meta property="og:title" content="Тебе кличуть на день народження">
+<meta property="og:description" content="Відкрий, запали свічки та задуй їх.">
 <meta property="og:image" content="https://il-ry-byte.github.io/birthday-party/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -24,24 +24,24 @@
 <div id="intro">
   <p class="say" id="say" aria-live="polite"></p>
   <div class="ask">
-    <button class="btn btn-light" id="light" hidden>Зажечь свечи</button>
+    <button class="btn btn-light" id="light" hidden>Запалити свічки</button>
     <div id="blowbox" hidden>
-      <button class="btn btn-blow" id="blow"><i></i><span>Зажми и дуй</span></button>
-      <button class="link" id="mic">Подуть в микрофон</button>
+      <button class="btn btn-blow" id="blow"><i></i><span>Затисни й дми</span></button>
+      <button class="link" id="mic">Подути в мікрофон</button>
     </div>
     <p class="hint" id="hint"></p>
   </div>
 </div>
 
 <div class="corner">
-  <button class="link" id="skip">Пропустить</button>
+  <button class="link" id="skip">Пропустити</button>
   <button id="sound" aria-pressed="true" aria-label="Звук"><i></i><i></i><i></i><i></i></button>
 </div>
 
 <main id="party" inert>
   <section id="hero" data-c="hero">
     <p class="hero-top" id="heroTop"></p>
-    <h1><span>День</span> <span>рождения</span> <span class="who" id="who"></span></h1>
+    <h1><span>День</span> <span>народження</span> <span class="who" id="who"></span></h1>
     <p class="hero-when" id="heroWhen"></p>
   </section>
 
@@ -62,42 +62,42 @@
       <h2 id="placeName"></h2>
       <p class="lead" id="placeAddr"></p>
       <p id="placeHint"></p>
-      <a class="btn btn-map" id="map" target="_blank" rel="noopener">Открыть карту</a>
+      <a class="btn btn-map" id="map" target="_blank" rel="noopener">Відкрити карту</a>
     </div>
   </section>
 
   <section id="plan" data-c="plan">
-    <h2>Что будет</h2>
+    <h2>Що буде</h2>
     <ol id="program"></ol>
     <div id="notes"></div>
     <p class="pops" id="pops" aria-live="polite"></p>
   </section>
 
   <section id="rsvp" data-c="rsvp">
-    <h2 id="rsvpTitle">Оторви корешок, если придёшь</h2>
+    <h2 id="rsvpTitle">Відірви корінець, якщо прийдеш</h2>
     <div class="ticket" id="ticket">
       <div class="t-main">
-        <p class="t-kind">Билет на праздник</p>
+        <p class="t-kind">Квиток на свято</p>
         <p class="t-guest" id="tGuest"></p>
         <div class="t-row"><p id="tDate"></p><p id="tPlace"></p></div>
         <div class="foil"></div>
       </div>
-      <button class="t-stub" id="stub" aria-label="Оторвать корешок: я приду"><span>Я приду</span><em>тяни</em><div class="foil"></div></button>
+      <button class="t-stub" id="stub" aria-label="Відірвати корінець: я прийду"><span>Я прийду</span><em>тягни</em><div class="foil"></div></button>
     </div>
     <div class="after" id="after" hidden>
-      <a class="btn btn-go" id="answer" target="_blank" rel="noopener">Отправить ответ</a>
-      <button class="btn btn-line" id="cal">Добавить в календарь</button>
+      <a class="btn btn-go" id="answer" target="_blank" rel="noopener">Надіслати відповідь</a>
+      <button class="btn btn-line" id="cal">Додати в календар</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
-    <button class="link" id="no">Не получится прийти</button>
+    <button class="link" id="no">Не зможу прийти</button>
   </section>
 
   <section id="end" data-c="end">
-    <p class="end-big">Торт уже ждёт. Осталось дождаться тебя.</p>
-    <button class="link" id="again">Задуть свечи ещё раз</button>
+    <p class="end-big">Торт уже чекає. Лишилося дочекатися тебе.</p>
+    <button class="link" id="again">Задути свічки ще раз</button>
   </section>
 </main>
-<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0405;color:#fff3e2">Открытке нужен включённый JavaScript.</p></noscript>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0405;color:#fff3e2">Листівці потрібен увімкнений JavaScript.</p></noscript>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
