@@ -10,7 +10,12 @@
 html{background:var(--night);-webkit-text-size-adjust:100%}
 body{font:500 clamp(17px,1.25vw,20px)/1.5 Golos,system-ui,sans-serif;color:var(--cream);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 body:not([data-act=party]){overflow:hidden;height:100svh;touch-action:none;user-select:none;-webkit-user-select:none}
-#gl{position:fixed;inset:0;width:100%;height:100lvh;display:block;z-index:0}
+/* На вечеринке холст лежит в самой странице и едет вместе с текстом, а не догоняет его */
+#stage{position:fixed;inset:0;height:100lvh;overflow:hidden;z-index:0}
+body[data-act=party]{position:relative}
+body[data-act=party] #stage{position:absolute;height:auto}
+#gl{position:absolute;left:0;top:0;display:block;will-change:transform}
+#lvh{position:fixed;top:0;width:0;height:100lvh;visibility:hidden}
 h1,h2,.t-guest,.end-big{font:400 1em/1 Dela,sans-serif;letter-spacing:-.015em;text-wrap:balance}
 button,a{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
@@ -27,7 +32,7 @@ button{border:0;background:none;cursor:pointer}
 #intro button{pointer-events:auto}
 .say{font:400 clamp(27px,4.4vw,60px)/1.14 Dela,sans-serif;max-width:19ch;text-wrap:balance;color:#ffdcae}
 .say b{font-weight:400;display:inline-block;white-space:pre;opacity:0;filter:blur(14px);transform:translateY(.35em) scale(1.12);animation:breath 1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*32ms)}
-.say.gone b{animation:vanish .7s ease-in forwards;animation-delay:calc(var(--i)*12ms)}
+.say.gone b{animation:vanish .7s ease-in both;animation-delay:calc(var(--i)*12ms)}
 @keyframes breath{to{opacity:1;filter:none;transform:none}}
 @keyframes vanish{from{opacity:1;filter:none}to{opacity:0;filter:blur(16px);transform:translateY(-.7em)}}
 .ask{display:grid;justify-items:center;gap:12px;min-height:132px;align-content:end}
@@ -46,6 +51,7 @@ body[data-act=party] #skip{display:none}
 #sound i{width:3px;height:18px;border-radius:3px;background:currentColor;transform:scaleY(.25)}
 #sound[aria-pressed=true] i{animation:eq .49s infinite alternate ease-in-out}
 #sound i:nth-child(2){animation-delay:-.2s!important}#sound i:nth-child(3){animation-delay:-.37s!important}#sound i:nth-child(4){animation-delay:-.11s!important}
+@media (pointer:coarse){#sound[aria-pressed=true] i{animation:none;transform:scaleY(.55)}#sound[aria-pressed=true] i:nth-child(2){transform:none}#sound[aria-pressed=true] i:nth-child(3){transform:scaleY(.75)}}
 @keyframes eq{to{transform:scaleY(1)}}
 
 /* ── вечеринка ── */
@@ -118,11 +124,11 @@ h1{--d:.75s}.hero-when{--d:1s}
 .end-big{max-width:22ch;font-size:clamp(26px,3.5vw,56px);line-height:1.12;color:#ffdcae}
 
 /* тень-фильтр на анимированном билете дорогая для телефонов */
-@media (pointer:coarse){.ticket{filter:none}}
+@media (pointer:coarse){.ticket{filter:none}.foil{display:none}}
 body[data-act=party]{touch-action:manipulation}
 
 /* без WebGL — просто цветные этажи */
-.nogl #gl{display:none}
+.nogl #stage{display:none}
 .nogl #hero,.nogl #hero~*{background:var(--red)}.nogl #when{background:var(--yellow)}.nogl #where{background:var(--blue)}.nogl #plan{background:var(--pink)}.nogl #rsvp{background:var(--orange)}.nogl #end{background:var(--night)}
 .nogl .when-art::after{content:attr(data-day);font:400 min(21vw,40svh)/1 Dela;color:var(--red)}
 .nogl .when-art{height:auto}.nogl .ball{display:none}.nogl h1 .who{position:static;width:auto;height:auto;clip-path:none;color:var(--yellow)}

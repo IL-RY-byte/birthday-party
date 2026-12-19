@@ -16,4 +16,5 @@ export function noise2(x, y) {
   const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   return lerp(lerp(h2(ix, iy), h2(ix + 1, iy), u), lerp(h2(ix, iy + 1), h2(ix + 1, iy + 1), u), v) * 2 - 1;
 }
+export const touch = matchMedia('(pointer: coarse)').matches; // телефоны и планшеты: облегчённая сцена
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.js';
 import { makeIcing } from './inflate.js';
 import { makeFlame, makeSmoke } from './fx.js';
-import { rng } from './util.js';
+import { rng, touch } from './util.js';
 
 const lathe = (pts, seg = 96) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), seg);
 function tier(R, H, r) {
@@ -11,7 +11,7 @@ function tier(R, H, r) {
 }
 // Розочка крема: закрученная звезда
 function dollop() {
-  const g = new THREE.CylinderGeometry(.5, .5, 1, 36, 12, false), p = g.attributes.position;
+  const g = new THREE.CylinderGeometry(.5, .5, 1, touch ? 24 : 36, touch ? 8 : 12, false), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i) + .5, z = p.getZ(i), a0 = Math.atan2(z, x), q = Math.hypot(x, z) * 2;
     const prof = Math.pow(Math.max(0, 1 - y), .62) * (1 + .22 * Math.sin(Math.min(1, y * 2.6) * Math.PI));

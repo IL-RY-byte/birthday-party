@@ -1,7 +1,7 @@
 // Слово из надутых фольгированных букв: пружины, ветер от курсора, лопаются и надуваются снова.
 import * as THREE from '../vendor/three.js';
 import { makeFoilGlyph } from './inflate.js';
-import { clamp, damp, rand, easeOut } from './util.js';
+import { clamp, damp, rand, easeOut, touch } from './util.js';
 
 const cache = new Map(), V = new THREE.Vector3();
 const KNOTS = 22; // узлов в ленточке
@@ -14,8 +14,8 @@ export class FoilWord {
       if (ch === ' ') { this.letters.push({ space: true }); return; }
       if (!cache.has(ch)) cache.set(ch, makeFoilGlyph(ch, font));
       const geo = cache.get(ch);
-      const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
-        color: colors[i % colors.length], metalness: 1, roughness: .17, clearcoat: .6, clearcoatRoughness: .06, envMapIntensity: 1.15,
+      const m = new THREE.Mesh(geo, new (touch ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({
+        color: colors[i % colors.length], metalness: 1, roughness: .15, envMapIntensity: 1.15, ...(touch ? {} : { clearcoat: .6, clearcoatRoughness: .06 }),
       }));
       this.group.add(m);
       const v3 = () => new THREE.Vector3();

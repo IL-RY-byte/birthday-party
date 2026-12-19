@@ -143,7 +143,10 @@ export class Confetti {
         float nl=n.y*.5+n.z*.6;sh=.62+.38*abs(nl)+pow(max(abs(dot(n,normalize(vec3(.3,.5,.8)))),0.),24.)*1.1;
         c=col;gl_Position=vis>.5?projectionMatrix*mv:vec4(2.,2.,2.,1.);
       }`,
-      fragmentShader: `varying vec3 c;varying float sh,al;void main(){gl_FragColor=vec4(c*sh,al);}`,
+      fragmentShader: `varying vec3 c;varying float sh,al;void main(){gl_FragColor=vec4(c*sh,al);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`,
     });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
   }
@@ -159,75 +162,99 @@ export class Confetti {
   }
 }
 
-// Фон: цветные этажи страницы, между ними стекает глазурь
+// Фон: цветные этажи страницы, между ними стекает глазурь.
+// Заливка дешёвая и на весь экран; сама глазурь дорогая и считается только в узкой полосе у границы.
 export const MAXB = 5;
+const OUT = `
+#include <tonemapping_fragment>
+#include <colorspace_fragment>`;
+const VIGNETTE = `float shade(vec2 px,vec2 R,float pulse){vec2 q=(px-R*vec2(.5,.45))/max(R.x,R.y);return 1.1-1.2*dot(q,q)+pulse*.05;}`;
+
 export function makeBackdrop(colors) {
-  const m = new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false,
-    uniforms: {
-      res: { value: new THREE.Vector2(1, 1) }, dpr: { value: 1 }, t: { value: 0 }, flood: { value: 0 }, center: { value: new THREE.Vector2(.5, .5) },
-      bounds: { value: new Float32Array(MAXB).fill(1e5) }, cols: { value: colors.map((c) => new THREE.Color(c)) },
-      ball: { value: new THREE.Vector3(0, 0, 0) }, spots: { value: 0 }, pulse: { value: 0 }, spot: { value: 1 }, glow: { value: 0 },
-    },
+  const cols = colors.map((c) => new THREE.Color(c));
+  const uniforms = {
+    res: { value: new THREE.Vector2(1, 1) }, off: { value: 0 }, dpr: { value: 1 }, t: { value: 0 }, flood: { value: 0 }, center: { value: new THREE.Vector2(.5, .5) },
+    bounds: { value: new Float32Array(MAXB).fill(1e5) }, cols: { value: cols },
+    ball: { value: new THREE.Vector3(0, 0, 0) }, spots: { value: 0 }, pulse: { value: 0 }, glow: { value: 0 },
+  };
+  const flat = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false, uniforms,
     vertexShader: `void main(){gl_Position=vec4(position.xy*2.,1.,1.);}`,
-    fragmentShader: `uniform vec2 res,center;uniform float dpr,t,flood,bounds[${MAXB}],spots,pulse,glow;uniform vec3 cols[${MAXB + 1}],ball;${NOISE}
-    // Расстояние до глазури: полоса + капли-капсулы, слитые плавным минимумом
-    float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
-    float icing(vec2 p,float i,float b){
-      float W=clamp(res.x/dpr*.062,44.,92.),x=p.x+i*37.,y=p.y-b,c0=floor(x/W);
-      float grow=mix(1.,.3,clamp(b/(res.y/dpr),0.,1.)),d=y+sin(x*.011+i)*5.;
-      for(int j=-1;j<=1;j++){
-        float c=c0+float(j),r=h21(vec2(c,i+3.)),r2=h21(vec2(c+7.,i+1.));
-        float rad=W*mix(.20,.36,r2),L=(W*.35+r*r*W*1.2)*grow+sin(t*.7+r2*6.28)*3.;
-        float cx=(c+.5+(r-.5)*.25)*W,neck=1.-.18*smoothstep(0.,L,y)+.18*smoothstep(L-rad*3.,L,y);
-        d=smin(d,length(vec2(x-cx,max(y-(L-rad),0.)))-rad*neck,W*.34);
-      }
-      return -d;
-    }
+    fragmentShader: `uniform vec2 res,center;uniform float off,dpr,t,flood,bounds[${MAXB}],spots,pulse,glow;uniform vec3 cols[${MAXB + 1}],ball;${NOISE}${VIGNETTE}
     void main(){
-      vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr;vec2 R=res/dpr;
-      vec3 col=cols[${MAXB}];float lit=1.,sec=${MAXB}.;
-      for(int i=${MAXB - 1};i>=0;i--){
-        float b=bounds[i];if(b<-220.||b>R.y+20.){if(b>R.y+20.){col=cols[i];sec=float(i);}continue;}
-        float fi=float(i);
-        float d=icing(px,fi,b);if(d<-40.)continue;
-        float up=icing(px-vec2(5.,11.),fi,b);
-        col*=1.-.26*smoothstep(-16.,6.,up)*step(d,.5);
-        float a=smoothstep(-.7,.7,d);
-        vec3 cc=cols[i];
-        if(d<40.){
-          vec2 n=-vec2(icing(px+vec2(1.,0.),fi,b)-d,icing(px+vec2(0.,1.),fi,b)-d);
-          float rim=smoothstep(22.,0.,d);
-          float hi=smoothstep(5.,8.,d)*smoothstep(14.,10.,d)*smoothstep(.55,.95,dot(n,normalize(vec2(-.8,.6))));
-          float sh=smoothstep(20.,0.,d)*smoothstep(.2,1.,dot(n,normalize(vec2(.7,.7))));
-          cc=cc*(1.-rim*rim*.12-sh*.22)+hi*.8;
-        }
-        col=mix(col,cc,a);sec=mix(sec,fi,step(.5,a));
-      }
-      vec2 q=(px-R*vec2(.5,.45))/max(R.x,R.y);
-      float dark=step(${MAXB}.-.5,sec);
-      col*=mix(1.1-.75*dot(q,q)*1.6+pulse*.05,1.,dark);
-      // зайчики от диско-шара
-      if(spots>.003&&dark<.5){
+      vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr-vec2(0.,off);vec2 R=res/dpr-vec2(0.,2.*off);
+      vec3 col=cols[${MAXB}];float dark=1.;
+      for(int i=${MAXB - 1};i>=0;i--)if(px.y<bounds[i]){col=cols[i];dark=0.;}
+      col*=shade(px,R,pulse);
+      if(spots>.003&&dark<.5){ // зайчики от диско-шара
         vec2 v=px-ball.xy;float r=length(v)/ball.z,an=atan(v.y,v.x);
-        float rr=log(r+.25)*5.2;float row=floor(rr);float n=14.+mod(row,2.)*2.;
+        float rr=log(r+.25)*5.2,row=floor(rr),n=14.+mod(row,2.)*2.;
         float sp=an/6.2832*n+t*(.16+.05*mod(row,3.))*(mod(row,2.)*2.-1.);
         vec2 cell=vec2(fract(sp)-.5,fract(rr)-.5);float id=h21(vec2(mod(floor(sp),n),row));
         float s=smoothstep(.36,.12,length(cell*vec2(1.,.95)))*step(.3,id)*(.35+.65*id)*smoothstep(1.,1.5,r)*smoothstep(9.,3.,r);
         col+=s*spots*vec3(.36,.40,.52)*(.6+.8*pulse);
       }
-      vec3 night=vec3(.0030,.0010,.0012)+vec3(.05,.016,.006)*glow*exp(-dot(px-center*R,px-center*R)/(R.y*R.y*.13));
-      if(dark>.5)col=night;
-      if(flood<4.){
-        vec2 v=(px-center*R)/R.y;float an=atan(v.y,v.x);
-        float fr=length(v)-flood*(1.+.10*sin(an*5.+1.)+.07*sin(an*8.-t*3.)+.04*sin(an*13.+t*5.));
-        col=mix(night,col,smoothstep(.003,-.003,fr)*step(.001,flood));
-        col+=vec3(1.4,1.05,.6)*smoothstep(.035,0.,abs(fr+.02))*step(.01,flood);
+      if(dark>.5||flood<4.){
+        vec2 c=px-center*R;
+        vec3 night=vec3(.0030,.0010,.0012)+vec3(.05,.016,.006)*glow*exp(-dot(c,c)/(R.y*R.y*.13));
+        if(dark>.5)col=night;
+        if(flood<4.){ // волна цвета от свечей
+          vec2 v=c/R.y;float an=atan(v.y,v.x);
+          float fr=length(v)-flood*(1.+.10*sin(an*5.+1.)+.07*sin(an*8.-t*3.)+.04*sin(an*13.+t*5.));
+          col=mix(night,col,smoothstep(.003,-.003,fr)*step(.001,flood));
+          col+=vec3(1.4,1.05,.6)*smoothstep(.035,0.,abs(fr+.02))*step(.01,flood);
+        }
       }
-      gl_FragColor=vec4(col,1.);
+      gl_FragColor=vec4(col,1.);${OUT}
     }`,
+  }));
+  flat.frustumCulled = false; flat.renderOrder = -10;
+
+  const strips = cols.slice(0, MAXB).map((c, i) => {
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      depthTest: false, depthWrite: false, transparent: false, // рисуем сразу за заливкой, до торта и шаров
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { ...uniforms, b: { value: 0 }, fi: { value: i }, tint: { value: c }, fade: { value: 1 } },
+      vertexShader: `uniform vec2 res;uniform float dpr,off,b;
+      void main(){float top=b-46.,h=230.,y=top+(.5-position.y)*h+off;gl_Position=vec4(position.x*2.,1.-y*dpr/res.y*2.,1.,1.);}`,
+      fragmentShader: `uniform vec2 res;uniform float off,dpr,t,pulse,b,fi,fade;uniform vec3 tint;${NOISE}${VIGNETTE}
+      // Расстояние до глазури: полоса + капли-капсулы, слитые плавным минимумом
+      float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+      float W,grow;
+      float icing(vec2 p){
+        float x=p.x+fi*37.,y=p.y-b,c0=floor(x/W),d=y+sin(x*.011+fi)*5.;
+        for(int j=-1;j<=1;j++){
+          float c=c0+float(j),r=h21(vec2(c,fi+3.)),r2=h21(vec2(c+7.,fi+1.));
+          float rad=W*mix(.20,.36,r2),L=(W*.35+r*r*W*1.2)*grow+sin(t*.7+r2*6.28)*3.;
+          float cx=(c+.5+(r-.5)*.25)*W,neck=1.-.18*smoothstep(0.,L,y)+.18*smoothstep(L-rad*3.,L,y);
+          d=smin(d,length(vec2(x-cx,max(y-(L-rad),0.)))-rad*neck,W*.34);
+        }
+        return -d;
+      }
+      void main(){
+        vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/dpr-vec2(0.,off);vec2 R=res/dpr-vec2(0.,2.*off);
+        W=clamp(R.x*.062,44.,92.);grow=mix(1.,.3,clamp(b/R.y,0.,1.));
+        float d=icing(px);
+        if(d<-.7){ // только мягкая тень под каплей
+          float sh=d<-40.?0.:.26*smoothstep(-16.,6.,icing(px-vec2(5.,11.)));
+          gl_FragColor=vec4(0.,0.,0.,sh*fade);return;
+        }
+        vec3 cc=tint;
+        if(d<26.){
+          vec2 n=-vec2(icing(px+vec2(1.,0.))-d,icing(px+vec2(0.,1.))-d);
+          float rim=smoothstep(22.,0.,d);
+          float hi=smoothstep(5.,8.,d)*smoothstep(14.,10.,d)*smoothstep(.55,.95,dot(n,normalize(vec2(-.8,.6))));
+          float sh=smoothstep(20.,0.,d)*smoothstep(.2,1.,dot(n,normalize(vec2(.7,.7))));
+          cc=cc*(1.-rim*rim*.12-sh*.22)+hi*.8;
+        }
+        cc*=shade(px,R,pulse);
+        gl_FragColor=vec4(cc,1.);${OUT}
+        gl_FragColor*=smoothstep(-.7,.7,d)*smoothstep(34.,18.,d)*fade; // глубже полоса прозрачна: там видна обычная заливка
+      }`,
+    }));
+    o.frustumCulled = false; o.renderOrder = -9; return o;
   });
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.frustumCulled = false; o.renderOrder = -10; return o;
+  return { flat, strips, uniforms };
 }
 
 export const FinalShader = {

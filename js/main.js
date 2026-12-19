@@ -106,7 +106,7 @@ function drop() {
   sayId++; micOff(); act('party'); theme(COL[0]);
   $('party').inert = false; scrollTo(0, 0); stage.measure(); snd.breath(0);
   navigator.vibrate?.([60, 40, 120]);
-  snd.drop(); stage.boom();
+  snd.drop(); stage.boom(); setTimeout(() => { if (S.act === 'party') $('say').textContent = ''; }, 400);
 }
 
 function again() {

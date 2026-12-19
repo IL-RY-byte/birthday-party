@@ -1,7 +1,7 @@
 // «Надувание» плоской фигуры: маска → поле расстояний → уравнение Пуассона → объём.
 // Так получаются и буквы-шары из фольги, и глянцевые потёки глазури.
 import * as THREE from '../vendor/three.js';
-import { clamp, lerp, smooth, noise2 } from './util.js';
+import { clamp, lerp, smooth, noise2, touch } from './util.js';
 
 const INF = 1e20;
 function edt1(f, n, d, v, z) {
@@ -135,7 +135,7 @@ export function makeIcing(R, H, round, rnd, { drips = 15, min = .2, max = .75, t
     }
   }
   const s = sdfFromCanvas(cv), r = thick * 1.25 * PX;
-  const NA = 320, NS = Math.ceil(HH / 3.4), pos = [], tri = [];
+  const NA = touch ? 220 : 320, NS = Math.ceil(HH / (touch ? 5 : 3.4)), pos = [], tri = [];
   const hgt = (u, y) => {
     const x = ((u * W) % W + W) % W, ix = x | 0, iy = clamp(y | 0, 0, HH - 2), fx = x - ix, fy = clamp(y - iy), ix1 = (ix + 1) % W;
     const d = lerp(lerp(s[iy * W + ix], s[iy * W + ix1], fx), lerp(s[(iy + 1) * W + ix], s[(iy + 1) * W + ix1], fx), fy);

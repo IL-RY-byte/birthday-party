@@ -15,11 +15,13 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/dela-gothic-one-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="vendor/three.js">
-<link rel="stylesheet" href="css/style.css">
+<!-- при изменении файлов увеличить v, чтобы кэш не смешал старое с новым -->
+<script type="importmap">{"imports":{"./js/stage.js":"./js/stage.js?v=4","./js/fx.js":"./js/fx.js?v=4","./js/foil.js":"./js/foil.js?v=4","./js/cake.js":"./js/cake.js?v=4","./js/inflate.js":"./js/inflate.js?v=4","./js/audio.js":"./js/audio.js?v=4","./js/util.js":"./js/util.js?v=4","./vendor/three.js":"./vendor/three.js?v=4"}}</script>
+<link rel="modulepreload" href="vendor/three.js?v=4">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body data-act="load">
-<canvas id="gl" aria-hidden="true"></canvas>
+<div id="stage" aria-hidden="true"><canvas id="gl"></canvas></div><i id="lvh"></i>
 
 <div id="intro">
   <p class="say" id="say" aria-live="polite"></p>
@@ -98,6 +100,6 @@
   </section>
 </main>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#0b0405;color:#fff3e2">Листівці потрібен увімкнений JavaScript.</p></noscript>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>
