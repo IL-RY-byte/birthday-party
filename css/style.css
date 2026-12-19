@@ -87,6 +87,7 @@ h1{--d:.75s}.hero-when{--d:1s}
 #program time{font:400 clamp(28px,4vw,68px)/1 Dela,sans-serif;color:#c3002f}
 #program strong{font:400 clamp(28px,4vw,68px)/1 Dela,sans-serif}
 #program span{grid-column:2;font-size:1.1em;max-width:44ch}
+#program li.solo{grid-template-columns:1fr}#program .solo strong{font-size:clamp(34px,6vw,104px);color:#c3002f}#program .solo span{grid-column:1}
 #notes{display:flex;flex-wrap:wrap;gap:28px 6vw;margin-top:clamp(60px,10svh,110px)}
 #notes div{max-width:34ch}#notes h3{font:400 1.45em/1.2 Dela,sans-serif;margin-bottom:8px}
 .pops{margin-top:48px;font-weight:700;min-height:1.5em}

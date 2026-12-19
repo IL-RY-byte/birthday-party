@@ -30,7 +30,7 @@ put('month', month);
 put('weekday', `${dow[0].toUpperCase() + dow.slice(1)}, начинаем в ${time}`);
 put('placeName', place.name || 'Место скажу позже'); put('placeAddr', place.address); put('placeHint', place.hint);
 if (place.map || place.address) $('map').href = place.map || `https://yandex.ru/maps/?text=${encodeURIComponent(place.address)}`; else $('map').hidden = true;
-for (const p of CFG.program) { const li = document.createElement('li'); li.append(el('time', p.time), el('strong', p.title)); if (p.note) li.append(el('span', p.note)); $('program').append(li); }
+for (const p of CFG.program) { const li = document.createElement('li'); if (p.time) li.append(el('time', p.time)); else li.className = 'solo'; li.append(el('strong', p.title)); if (p.note) li.append(el('span', p.note)); $('program').append(li); }
 for (const n of CFG.notes) { const d = document.createElement('div'); d.append(el('h3', n.title), el('p', n.text)); $('notes').append(d); }
 if (!CFG.program.length) document.querySelector('#plan h2').textContent = 'Что важно знать';
 put('tGuest', guest || 'Дорогой гость'); put('tDate', `${day} ${month}\n${dow}, ${time}`); put('tPlace', where.join('\n'));
