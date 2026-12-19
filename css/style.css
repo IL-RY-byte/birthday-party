@@ -117,6 +117,10 @@ h1{--d:.75s}.hero-when{--d:1s}
 #end{display:grid;align-content:start;justify-items:center;text-align:center;gap:14px;height:100svh;padding-top:max(150px,19svh);padding-bottom:0}
 .end-big{max-width:22ch;font-size:clamp(26px,3.5vw,56px);line-height:1.12;color:#ffdcae}
 
+/* тень-фильтр на анимированном билете дорогая для телефонов */
+@media (pointer:coarse){.ticket{filter:none}}
+body[data-act=party]{touch-action:manipulation}
+
 /* без WebGL — просто цветные этажи */
 .nogl #gl{display:none}
 .nogl #hero,.nogl #hero~*{background:var(--red)}.nogl #when{background:var(--yellow)}.nogl #where{background:var(--blue)}.nogl #plan{background:var(--pink)}.nogl #rsvp{background:var(--orange)}.nogl #end{background:var(--night)}

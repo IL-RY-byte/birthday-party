@@ -7,6 +7,7 @@ import { Sparks, Confetti, makeBackdrop, FinalShader, FxaaShader, MAXB } from '.
 import { FoilWord } from './foil.js';
 
 const $ = (id) => document.getElementById(id);
+const touch = matchMedia('(pointer: coarse)').matches;
 export const COL = ['#e8123f', '#ffc61a', '#1c35e0', '#ff9cc4', '#ff5a1f', '#0b0405'];
 const H = 10, FOV = 30, D = H / 2 / Math.tan(FOV * Math.PI / 360);
 const TILT = .2;
@@ -16,7 +17,7 @@ export class Stage {
     this.snd = snd;
     this.S = { act: 'load', t: 0, cam: .86, wind: 0, hold: false, mic: 0, swipe: 0, flood: 0, flash: 0, ab: 0, dir: 1, power: 0, amb: 0, shake: 0, light: 0, dropT: -1, kick: 0 };
     this.ptr = { x: 99, y: 99, nx: 0, ny: 0, on: false, speed: 0 };
-    this.tips = []; this.latex = []; this.rects = {}; this.quality = 0; this.slow = 0; this.frames = 0;
+    this.tips = []; this.latex = []; this.rects = {}; this.quality = touch ? 2 : 0; // телефон сразу стартует в лёгком режиме this.slow = 0; this.frames = 0;
     this.secs = [...document.querySelectorAll('section')];
     this.onAllOut = () => {};
   }
@@ -75,7 +76,9 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 });
     const fill = this.fill = new THREE.PointLight('#5a6cff', 0, 0, 1.2); fill.position.set(6, 1, -3);
     const bounce = this.bounce = new THREE.PointLight('#ffa65c', 0, 0, 1.4); // отсвет огня на боках торта
-    hero.add(fire, sun, sun.target, fill, bounce);
+    // Свет живёт отдельно от торта: если прятать его вместе с тортом, three.js пересобирает все шейдеры прямо во время скролла
+    this.rig = new THREE.Group(); this.rig.add(fire, sun, sun.target, fill, bounce); scene.add(this.rig);
+    fire.shadow.autoUpdate = sun.shadow.autoUpdate = false;
 
     const nameText = CFG.name.trim().toUpperCase(), day = String(+CFG.date.slice(8, 10));
     await Promise.all([document.fonts.load('900 100px RubikB', nameText + day + 'Н'), document.fonts.load('40px Dela', 'Имя1')]);
@@ -94,19 +97,23 @@ export class Stage {
     this.conf = new Confetti(small ? 1500 : 3200, small ? 130 : 280, ['#ffc61a', '#ffffff', '#3d62ff', '#ff86bd', '#ff6a1f', '#19b36b', '#ff2d46']);
     scene.add(this.conf.mesh);
 
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: touch ? 0 : 4 });
     this.composer = new THREE.EffectComposer(renderer, rt);
     this.composer.addPass(new THREE.RenderPass(scene, this.cam));
     this.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .55, .55, 1.05); this.composer.addPass(this.bloom);
     const size = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => size(w / 2, h / 2); // свечение размыто, полный размер ни к чему
     this.final = new THREE.ShaderPass(FinalShader); this.composer.addPass(this.final);
     this.composer.addPass(new THREE.OutputPass());
-    this.fxaa = new THREE.ShaderPass(FxaaShader); this.fxaa.enabled = false; this.composer.addPass(this.fxaa);
-    this.resize(); addEventListener('resize', () => this.resize());
+    this.fxaa = new THREE.ShaderPass(FxaaShader); this.fxaa.enabled = touch; this.composer.addPass(this.fxaa);
+    this.resize(); addEventListener('resize', () => {
+      // На телефоне resize прилетает от каждого движения адресной строки: холст при этом не меняется
+      if (innerWidth === this.vw && ($('gl').clientHeight || innerHeight) === this.vh) this.measure(); else this.resize();
+    });
     new ResizeObserver(() => this.measure()).observe($('party'));
 
     // Прогреть все шейдеры, чтобы взрыв не подтормаживал
     for (const w of [this.name, this.day]) { w.launch(0, 0); w.update(.01, 0, 0, this.ptr, 0, hero.position); }
+    renderer.compile(scene, this.cam); fire.shadow.needsUpdate = sun.shadow.needsUpdate = true;
     this.composer.render();
     this.name.reset(); this.day.reset();
   }
@@ -115,7 +122,7 @@ export class Stage {
   resize() {
     const vw = this.vw = innerWidth, vh = this.vh = $('gl').clientHeight || innerHeight, asp = vw / vh;
     const W = this.W = H * asp, portrait = this.portrait = asp < .8, cake = this.cake;
-    const pr = devicePixelRatio > 1.3 ? Math.min(devicePixelRatio, [2, 1.6, 1.4, 1.1][this.quality]) : devicePixelRatio * [1, 1, 1, .8][this.quality];
+    const pr = devicePixelRatio > 1.3 ? Math.min(devicePixelRatio, [2, 1.6, 1.4, 1.1, .9][this.quality]) : devicePixelRatio * [1, 1, 1, .8, .7][this.quality];
     this.renderer.setPixelRatio(pr); this.renderer.setSize(vw, vh, false); this.composer.setPixelRatio(pr); this.composer.setSize(vw, vh);
     this.cam.aspect = asp; this.cam.updateProjectionMatrix();
     const b = this.back.material.uniforms; b.res.value.set(vw * pr, vh * pr); b.dpr.value = pr;
@@ -151,16 +158,25 @@ export class Stage {
   rewind() {
     const { S } = this;
     Object.assign(S, { flood: 0, dropT: -1, cam: .6, light: 0, power: 0, amb: 0 });
-    this.name.reset(); this.day.reset(); this.fire.shadow.autoUpdate = true;
+    this.name.reset(); this.day.reset();
     this.cake.candles.forEach((c) => Object.assign(c, { lit: false, target: 0, life: 0, hp: 1, outAt: -99 }));
   }
   // Что под пальцем: буква, шар или пустота
-  pick(cx, cy) {
+  pick(cx, cy, reach = 0) {
     const ray = new THREE.Raycaster(); ray.setFromCamera({ x: cx / this.vw * 2 - 1, y: 1 - cy / this.vh * 2 }, this.cam);
     const list = [];
     for (const w of [this.hero.visible && this.name, this.day.group.visible && this.day]) if (w) for (const l of w.solid) if (l.m.visible) list.push(l.m);
     for (const l of this.latex) if (l.g.visible) list.push(l.b);
-    return ray.intersectObjects(list, false)[0]?.object;
+    const hit = ray.intersectObjects(list, false)[0]?.object;
+    if (hit || !reach) return hit;
+    let best = null, min = reach; const v = new THREE.Vector3(); // палец толще курсора: берём ближайший шар
+    for (const o of list) {
+      o.getWorldPosition(v).project(this.cam);
+      const l = o.userData.letter, r = (l ? l.s * Math.min(l.w, l.h) * .4 : o.userData.latex.g.scale.x * .75) / H * this.vh;
+      const d = Math.hypot((v.x + 1) / 2 * this.vw - cx, (1 - v.y) / 2 * this.vh - cy) - r;
+      if (d < min) { min = d; best = o; }
+    }
+    return best;
   }
 
   // ── кадр ───────────────────────────────────────────
@@ -184,7 +200,7 @@ export class Stage {
   tune(raw) { // подстройка качества под железо
     if (++this.frames < 50 || raw > .3) return;
     this.slow = damp(this.slow, raw, 1.2, raw);
-    if (this.slow > .0215 && this.quality < 3) {
+    if (this.slow > (this.quality < 3 ? .0215 : .037) && this.quality < 4) {
       this.quality++; this.slow = 0; this.frames = 0;
       for (const rt of [this.composer.renderTarget1, this.composer.renderTarget2]) { rt.samples = this.quality > 1 ? 0 : 2; rt.dispose(); }
       this.fxaa.enabled = this.quality > 1;
@@ -220,7 +236,7 @@ export class Stage {
     // В конце страницы торт возвращается: снова темно, снова горят свечи
     const toEnd = (this.rects.end.top + this.rects.end.h - scrollY) / this.vh, fin = party && toEnd < 2;
     this.finale = fin ? smooth(1.75, 1.1, toEnd) : 0;
-    hero.position.y = fin ? -(toEnd - 1) * H : scrollY / this.vh * H; hero.visible = fin || scrollY < this.vh * 1.25; this.name.group.visible = !fin;
+    hero.position.y = fin ? -(toEnd - 1) * H : scrollY / this.vh * H; hero.visible = fin || scrollY < this.vh * 1.25; this.rig.position.copy(hero.position); this.rig.rotation.copy(hero.rotation); this.name.group.visible = !fin;
     S.power = damp(S.power, party && hero.visible && !fin ? (t - S.dropT < 7 ? 1 : .1 + (Math.floor(beat / 4) % 4 === 0 ? .5 * S.kick : 0)) : 0, 5, dt);
     sparks.mesh.visible = hero.visible && S.power > .01;
     sparks.mat.uniforms.t.value = t; sparks.mat.uniforms.power.value = S.power;
@@ -248,8 +264,10 @@ export class Stage {
     });
     const flick = .86 + .1 * Math.sin(t * 11) + .07 * Math.sin(t * 17.3 + 1) + .05 * Math.sin(t * 29);
     fire.position.set(fx + Math.sin(t * 13) * .02 + S.wind * S.dir * .25, fy + .34 * s, fz + .05);
-    const glow = life * flick * s; fire.intensity = glow * lerp(17, 3, S.light) + (party ? S.power * 4 : 0); fire.shadow.autoUpdate = !party || fin;
-    this.bounce.position.set(fx + 1.2, fy - .4 * s, 5.2); this.bounce.intensity = glow * 7 * (1 - S.light); this.sun.shadow.autoUpdate = !fin && party; this.burning = life;
+    const glow = life * flick * s; fire.intensity = glow * lerp(17, 3, S.light) + (party ? S.power * 4 : 0);
+    this.bounce.position.set(fx + 1.2, fy - .4 * s, 5.2); this.bounce.intensity = glow * 7 * (1 - S.light);
+    const n3 = this.tick = (this.tick || 0) + 1; // тени меняются медленно, каждый кадр их пересчитывать незачем
+    if (n3 % (this.quality > 1 ? 3 : 1) === 0) (party && !fin ? this.sun : fire).shadow.needsUpdate = true;
 
     for (const l of this.name.solid) l.anchor.set(l.ax, .04, l.az).applyAxisAngle(this.xAxis ||= new THREE.Vector3(1, 0, 0), TILT).applyEuler(h.rotation).multiplyScalar(h.scale.x).add(h.position);
     if (!fin) this.name.update(dt, t, beat, ptr, S.kick, hero.position);
@@ -308,6 +326,7 @@ export class Stage {
     S.flood = !party ? 0 : a > 2 ? 9 : Math.pow(clamp(a / 1.1), 1.6) * 3 + .02;
     bu.flood.value = S.flood; bu.t.value = t; bu.pulse.value = S.kick; bu.glow.value = party ? this.finale * life : life;
     f.t.value = t % 10; f.vig.value = lerp(1, .12, S.light); f.flash.value = S.flash; f.ab.value = S.ab > .01 ? S.ab : 0; f.shock.value = reduced || !party || a > 1.2 ? 0 : a;
+    this.bloom.enabled = this.quality < 2 || !party || scrollY < this.vh * .6 || this.finale > 0; // ниже первого экрана светиться нечему
     this.bloom.strength = lerp(.5, .16, S.light); this.bloom.threshold = lerp(1.05, 2.2, S.light);
   }
 }

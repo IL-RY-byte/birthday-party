@@ -157,10 +157,14 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if 
 document.documentElement.addEventListener('pointerleave', () => { ptr.on = false; });
 
 // Тык по шару — хлопок, тык в пустоту — щепотка конфетти
-let pops = 0;
-addEventListener('click', (e) => {
-  if (S.act !== 'party' || !gl || e.target.closest('a,button,.ticket')) return;
-  const x = stage.wx(e.clientX), y = stage.wy(e.clientY), o = stage.pick(e.clientX, e.clientY);
+// Ловим касание сами: Safari на iPhone не шлёт click с обычных блоков
+let pops = 0, tap = null;
+addEventListener('pointerdown', (e) => { tap = e.isPrimary && !e.target.closest?.('a,button,.ticket') ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+addEventListener('pointercancel', () => { tap = null; }); // палец начал скроллить
+addEventListener('pointerup', (e) => {
+  const p = tap; tap = null;
+  if (!p || S.act !== 'party' || !gl || e.timeStamp - p.t > 600 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return;
+  const x = stage.wx(e.clientX), y = stage.wy(e.clientY), o = stage.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0 : 26);
   if (!o) { stage.conf.burst(x, y, .5, { n: 40, power: 5, dy: .5 }); return; }
   snd.pop(); navigator.vibrate?.(25); stage.conf.burst(x, y, .6, { n: 160, power: 9, dy: .3 });
   if (o.userData.letter) { o.userData.word.pop(o.userData.letter); setTimeout(() => snd.squeak(), 1150); return; }
